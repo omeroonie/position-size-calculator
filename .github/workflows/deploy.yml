@@ -1,0 +1,59 @@
+name: Build, test and push Docker image
+
+# When the workflow runs: on every push to main
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: # also adds a "Run workflow" button in the Actions tab
+
+env:
+  IMAGE_NAME: ${{ vars.DOCKERHUB_USERNAME }}/position-calc
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest # a fresh Linux VM with Docker already installed
+
+    steps:
+      # 1. Get the repo's code onto the runner
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      # 2. Build the image, the same as you did locally.
+      #    Tagged twice: "latest" and the commit SHA (so every push has its own version)
+      - name: Build image
+        run: |
+          docker build \
+            -t $IMAGE_NAME:latest \
+            -t $IMAGE_NAME:${{ github.sha }} \
+            .
+
+      # 3. Start the container and check that the app answers
+      - name: Run container
+        run: docker run -d --name calc -p 3000:3000 -e APP_ENV=github-actions $IMAGE_NAME:latest
+
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:3000 | grep -q "github-actions"; then
+              echo "App is up and shows APP_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "App did not respond in time. Container logs:"
+          docker logs calc
+          exit 1
+
+      # 4. Log in to Docker Hub using the repo's secret/variable
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # 5. Push both tags (only reached if the smoke test passed)
+      - name: Push image
+        run: |
+          docker push $IMAGE_NAME:latest
+          docker push $IMAGE_NAME:${{ github.sha }}

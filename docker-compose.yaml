@@ -1,0 +1,21 @@
+version: '1.0'
+
+services:
+  app:
+    image: position-calc:latest
+    container_name: calc1
+    environment:
+      - APP_ENV=Docker-test
+    volumes:
+      - calc-data:/app/data
+    ports:
+      - "3000:3000"
+    
+  db:
+    image: postgres:16
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+volumes:
+  calc-data:
+  db_data:

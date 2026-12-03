@@ -270,7 +270,7 @@ function ErrorBanner({ message }: Readonly<{ message: string }>) {
 }
 
 /* oxlint-disable */
-export default function PositionSizeCalculator() {
+export default function PositionSizeCalculator({ appEnv }: { appEnv: string }) {
   const [settings, setSettings] = useState<CalculatorSettings>(defaultSettings);
   const [form, setForm] = useState<FormState>(() => ({
     ...defaultForm,
@@ -620,7 +620,7 @@ export default function PositionSizeCalculator() {
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Position Size Calculator</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Position Size Calculator ({appEnv})</h1>
             <p className="mt-2 text-sm text-slate-600">
               Calculate risk-based position size and keep the latest 50 calculations in JSON storage.
             </p>
