@@ -57,3 +57,26 @@ jobs:
         run: |
           docker push $IMAGE_NAME:latest
           docker push $IMAGE_NAME:${{ github.sha }}
+
+  # ---- CD: runs on YOUR machine via the self-hosted runner ----
+  deploy:
+    needs: docker # only runs if the build/test/push job succeeded
+    runs-on: self-hosted
+    env:
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }} # used by docker-compose.yaml
+
+    steps:
+      - name: Checkout code # gets docker-compose.yaml onto your machine
+        uses: actions/checkout@v6
+
+      - name: Pull the new image
+        run: docker compose pull app
+
+      - name: Restart the app with the new image
+        run: docker compose up -d app
+
+      - name: Remove old unused images
+        run: docker image prune -f
+
+      - name: Show running containers
+        run: docker compose ps

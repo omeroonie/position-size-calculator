@@ -2,7 +2,8 @@ version: '1.0'
 
 services:
   app:
-    image: position-calc:latest
+    image: ${DOCKERHUB_USERNAME}/position-calc:latest
+    restart: unless-stopped
     container_name: calc1
     environment:
       - APP_ENV=Docker-test
