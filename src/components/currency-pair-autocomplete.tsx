@@ -42,7 +42,7 @@ export function CurrencyPairAutocomplete({ value, onChange }: CurrencyPairAutoco
       <PopoverContent align="start" className="w-[--radix-popover-trigger-width] p-0">
         <Command>
           <CommandInput
-            placeholder="Search or type symbol..."
+            placeholder="Search or type symbol...."
             value={query}
             onValueChange={setQuery}
             onKeyDown={(event) => {
