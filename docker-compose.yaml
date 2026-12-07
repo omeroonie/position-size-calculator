@@ -1,5 +1,3 @@
-version: '1.0'
-
 services:
   app:
     image: ${DOCKERHUB_USERNAME}/position-calc:latest
@@ -7,13 +5,31 @@ services:
     container_name: calc1
     environment:
       - APP_ENV=Docker-test
+      # Setting DATABASE_URL switches trades storage to Postgres.
+      # "db" is the service name below: containers on the same compose network reach each other by service name.
+      - DATABASE_URL=postgres://${POSTGRES_USER:-calc}:${POSTGRES_PASSWORD:-calc}@db:5432/${POSTGRES_DB:-calc}
+    depends_on:
+      db:
+        condition: service_healthy # wait until Postgres accepts connections
     volumes:
       - calc-data:/app/data
     ports:
       - "3000:3000"
-    
+
   db:
     image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-calc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-calc}
+      POSTGRES_DB: ${POSTGRES_DB:-calc}
+    ports:
+      - "5432:5432" # lets `npm run dev` on your PC connect via localhost
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     volumes:
       - db_data:/var/lib/postgresql/data
 

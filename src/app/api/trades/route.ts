@@ -2,16 +2,14 @@ import { randomUUID } from "node:crypto";
 
 import { NextResponse } from "next/server";
 
-import { readJsonFile, writeJsonFile } from "@/lib/json-store";
 import { calculatePositionSize } from "@/lib/position-size";
+import { addTrade, listTrades } from "@/lib/trades-store";
 import type { TradeRecord } from "@/types/calculator";
 
 export const runtime = "nodejs";
 
-const TRADES_FILE = "trades.json";
-
 export async function GET() {
-  const trades = await readJsonFile<TradeRecord[]>(TRADES_FILE, []);
+  const trades = await listTrades();
   return NextResponse.json(trades);
 }
 
@@ -32,8 +30,6 @@ export async function POST(request: Request) {
       lotSizeUnits: body.lotSizeUnits,
     });
 
-    const trades = await readJsonFile<TradeRecord[]>(TRADES_FILE, []);
-
     const trade: TradeRecord = {
       id: randomUUID(),
       createdAt: new Date().toISOString(),
@@ -52,8 +48,7 @@ export async function POST(request: Request) {
       notes: body.notes,
     };
 
-    const nextTrades = [trade, ...trades].slice(0, 50);
-    await writeJsonFile(TRADES_FILE, nextTrades);
+    await addTrade(trade);
 
     return NextResponse.json(trade);
   } catch (error) {
