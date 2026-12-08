@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type * as React from "react";
 
+import { getInstrumentSpec, isForexSymbol } from "@/lib/instruments";
 import { calculatePositionSize } from "@/lib/position-size";
 import type { CalculatorSettings, TradeRecord } from "@/types/calculator";
 import { CurrencyPairAutocomplete } from "@/components/currency-pair-autocomplete";
@@ -26,8 +27,7 @@ interface FormState {
 interface PropFirmPreset {
   id: string;
   label: string;
-  lotSizeUnits: number;
-  pointValuePerLot: number;
+  lotSizeUnits: number; // forex lot size; the point value is calculated from it
 }
 
 type TakeProfitRatio = 1 | 2 | 3;
@@ -55,25 +55,21 @@ const propFirmPresets: PropFirmPreset[] = [
     id: "ftmo-forex",
     label: "FTMO Forex (Standard Lot)",
     lotSizeUnits: 100000,
-    pointValuePerLot: 100000,
   },
   {
     id: "5ers-forex",
     label: "The5ers Forex (Standard Lot)",
     lotSizeUnits: 100000,
-    pointValuePerLot: 100000,
   },
   {
     id: "fundednext-forex",
     label: "FundedNext Forex (Standard Lot)",
     lotSizeUnits: 100000,
-    pointValuePerLot: 100000,
   },
   {
     id: "myfundedfx-forex",
     label: "MyFundedFX Forex (Standard Lot)",
     lotSizeUnits: 100000,
-    pointValuePerLot: 100000,
   },
 ];
 
@@ -148,8 +144,7 @@ function calculateTakeProfit(symbol: string, entryPrice: number, stopLossPrice: 
 }
 
 function getQuoteCurrencyCode(symbol: string): string | null {
-  const normalizedSymbol = symbol.toUpperCase().trim();
-  return normalizedSymbol.length === 6 ? normalizedSymbol.slice(3, 6) : null;
+  return getInstrumentSpec(symbol)?.quoteCurrency ?? null;
 }
 
 async function fetchConversionRate(fromCurrency: string, toCurrency: string): Promise<number> {
@@ -283,6 +278,8 @@ export default function PositionSizeCalculator({ appEnv }: { appEnv: string }) {
   const [loadingQuote, setLoadingQuote] = useState(false);
   const [quoteStatus, setQuoteStatus] = useState<string>("");
   const [selectedPresetId, setSelectedPresetId] = useState<string>("ftmo-forex");
+  // Bumped when a preset is applied, to recalculate the point value even if the lot size didn't change.
+  const [pointValueSyncKey, setPointValueSyncKey] = useState(0);
   const [isDark, setIsDark] = useState(false);
   const [isTakeProfitLocked, setIsTakeProfitLocked] = useState(false);
   const [takeProfitRatio, setTakeProfitRatio] = useState<TakeProfitRatio>(1);
@@ -371,7 +368,7 @@ export default function PositionSizeCalculator({ appEnv }: { appEnv: string }) {
     return () => {
       cancelled = true;
     };
-  }, [form.symbol, form.lotSizeUnits, settings.accountCurrency]);
+  }, [form.symbol, form.lotSizeUnits, settings.accountCurrency, pointValueSyncKey]);
 
   const preview = useMemo(() => {
     try {
@@ -427,6 +424,22 @@ export default function PositionSizeCalculator({ appEnv }: { appEnv: string }) {
       ...prev,
       takeProfitPrice: nextTakeProfitPrice,
     }));
+  };
+
+  // Switching to an instrument with a different contract size (e.g. EURUSD -> US500)
+  // loads that instrument's lot size; forex -> forex keeps any custom lot size.
+  const changeSymbol = (nextSymbol: string) => {
+    setForm((prev) => {
+      const previousSpec = getInstrumentSpec(prev.symbol);
+      const nextSpec = getInstrumentSpec(nextSymbol);
+      const contractChanged = nextSpec && nextSpec.lotSizeUnits !== previousSpec?.lotSizeUnits;
+
+      return {
+        ...prev,
+        symbol: nextSymbol,
+        lotSizeUnits: contractChanged ? nextSpec.lotSizeUnits : prev.lotSizeUnits,
+      };
+    });
   };
 
   const handleInputChange = (key: keyof FormState, value: string) => {
@@ -580,11 +593,15 @@ export default function PositionSizeCalculator({ appEnv }: { appEnv: string }) {
       return;
     }
 
+    // Presets are forex lot sizes. For indices and commodities, use the instrument's own contract size.
+    // The point value is then recalculated from the lot size and the conversion rate.
     setForm((prev) => ({
       ...prev,
-      lotSizeUnits: preset.lotSizeUnits,
-      pointValuePerLot: preset.pointValuePerLot,
+      lotSizeUnits: isForexSymbol(prev.symbol)
+        ? preset.lotSizeUnits
+        : (getInstrumentSpec(prev.symbol)?.lotSizeUnits ?? prev.lotSizeUnits),
     }));
+    setPointValueSyncKey((key) => key + 1);
   };
 
   const copyPositionSizeLots = async (value: number) => {
@@ -647,7 +664,7 @@ export default function PositionSizeCalculator({ appEnv }: { appEnv: string }) {
                     value={form.symbol}
                     onChange={(value) => {
                       const normalizedSymbol = value.toUpperCase();
-                      handleInputChange("symbol", normalizedSymbol);
+                      changeSymbol(normalizedSymbol);
                       void fetchQuoteForSymbol(normalizedSymbol);
                     }}
                   />
