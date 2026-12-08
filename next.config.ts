@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Build a minimal self-contained server in .next/standalone (used by the Dockerfile)
+  output: "standalone",
 };
 
 export default nextConfig;

@@ -28,7 +28,8 @@ jobs:
         run: docker compose pull app
 
       - name: Restart the app with the new image
-        run: docker compose up -d app
+        # --wait: don't finish until the containers report healthy (fails the job if they don't)
+        run: docker compose up -d --wait app
 
       - name: Remove old unused images
         run: docker image prune -f
