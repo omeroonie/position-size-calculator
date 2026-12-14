@@ -48,7 +48,7 @@ export function AccountSizeDropdown({ value, onChange }: AccountSizeDropdownProp
       <PopoverContent align="start" className="w-[--radix-popover-trigger-width] p-0">
         <Command>
           <CommandInput
-            placeholder="Search or type amount...."
+            placeholder="Search or type amount..."
             value={query}
             onValueChange={setQuery}
             onKeyDown={(event) => {
