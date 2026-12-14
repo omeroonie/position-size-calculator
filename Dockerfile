@@ -43,6 +43,14 @@ COPY --from=builder --chown=node:node /app/data ./data
 # Run as a normal user instead of root
 USER node
 
+# The commit this image was built from. CI passes it in with --build-arg GIT_SHA=...;
+# a local "docker build" without it shows "dev". Declared late so the layers above stay cached.
+ARG GIT_SHA=dev
+# A standard label: readable with "docker inspect" without starting the app
+LABEL org.opencontainers.image.revision=$GIT_SHA
+# An environment variable: readable by the app, which shows it on the page
+ENV APP_VERSION=$GIT_SHA
+
 EXPOSE 3000
 
 # Docker checks the app every 30s; after 3 failures the container is marked unhealthy

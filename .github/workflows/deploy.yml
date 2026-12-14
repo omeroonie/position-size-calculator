@@ -16,6 +16,8 @@ jobs:
     runs-on: self-hosted
     env:
       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }} # used by docker-compose.yaml
+      # Deploy the exact commit that was built. A manual "Run workflow" has no build, so it uses latest.
+      IMAGE_TAG: ${{ github.event.workflow_run.head_sha || 'latest' }}
 
     steps:
       - name: Checkout code # gets docker-compose.yaml onto your machine

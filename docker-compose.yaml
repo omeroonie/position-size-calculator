@@ -1,6 +1,7 @@
 services:
   app:
-    image: ${DOCKERHUB_USERNAME}/position-calc:latest
+    # IMAGE_TAG is set by the Deploy workflow; when it is not set (e.g. locally), latest is used
+    image: ${DOCKERHUB_USERNAME}/position-calc:${IMAGE_TAG:-latest}
     restart: unless-stopped
     container_name: calc1
     environment:

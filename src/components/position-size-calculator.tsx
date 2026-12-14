@@ -265,7 +265,7 @@ function ErrorBanner({ message }: Readonly<{ message: string }>) {
 }
 
 /* oxlint-disable */
-export default function PositionSizeCalculator({ appEnv }: { appEnv: string }) {
+export default function PositionSizeCalculator({ appEnv, appVersion }: { appEnv: string; appVersion: string }) {
   const [settings, setSettings] = useState<CalculatorSettings>(defaultSettings);
   const [form, setForm] = useState<FormState>(() => ({
     ...defaultForm,
@@ -638,6 +638,10 @@ export default function PositionSizeCalculator({ appEnv }: { appEnv: string }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Position Size Calculator ({appEnv})</h1>
+            {/* Short commit ID, the same 7 characters GitHub shows */}
+            <p className="mt-1 font-mono text-xs text-slate-500" title={appVersion}>
+              Version {appVersion.slice(0, 7)}
+            </p>
             <p className="mt-2 text-sm text-slate-600">
               Calculate risk-based position size and keep the latest 50 calculations in JSON storage.
             </p>
