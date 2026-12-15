@@ -32,6 +32,9 @@ interface PropFirmPreset {
 
 type TakeProfitRatio = 1 | 2 | 3;
 
+// Quick-pick values for the Risk % field
+const RISK_PERCENT_PRESETS = [0.15, 0.25, 0.33, 0.5, 0.66, 1];
+
 const defaultSettings: CalculatorSettings = {
   accountCurrency: "USD",
   defaultRiskPercent: 1,
@@ -844,16 +847,35 @@ export default function PositionSizeCalculator({ appEnv, appVersion }: { appEnv:
                   />
                 </label>
 
-                <label className="flex flex-col gap-1 text-sm">
-                  <span className="font-medium text-slate-700">Risk %</span>
-                  <input
-                    className="rounded-lg border border-slate-300 px-3 py-2"
-                    type="number"
-                    step="0.01"
-                    value={form.riskPercent}
-                    onChange={(event) => handleInputChange("riskPercent", event.target.value)}
-                  />
-                </label>
+                <div className="flex flex-col gap-2">
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="font-medium text-slate-700">Risk %</span>
+                    <input
+                      className="rounded-lg border border-slate-300 px-3 py-2"
+                      type="number"
+                      step="0.01"
+                      value={form.riskPercent}
+                      onChange={(event) => handleInputChange("riskPercent", event.target.value)}
+                    />
+                  </label>
+                  <div className="grid grid-cols-3 gap-2" role="group" aria-label="Risk % presets">
+                    {RISK_PERCENT_PRESETS.map((preset) => {
+                      const isSelected = form.riskPercent === preset;
+
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          className={`rounded-lg border px-2 py-2.5 text-xs font-medium hover:bg-slate-100 ${isSelected ? "border-blue-500 bg-blue-50 text-blue-700" : "border-slate-300 text-slate-700"}`}
+                          aria-pressed={isSelected}
+                          onClick={() => setForm((prev) => ({ ...prev, riskPercent: preset }))}
+                        >
+                          {preset}%
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </section>
 
